@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title> sroff - My Dev Page</title>
   <link rel="icon"
-    href="./images.png">
+    href="http://serverrasp4pi35370.hopto.org:8838/public/api/resources/download?hash=2p3JWH7euFIWEO9OBJLksQ">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap"
@@ -1537,6 +1537,64 @@
       margin: 8px 0 12px
     }
 
+    .replybox {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line)
+    }
+
+    #panel .replybox textarea {
+      min-height: 130px
+    }
+
+    .replybox .acts {
+      margin-top: 10px
+    }
+
+    .replybox .st {
+      margin-top: 8px;
+      font-size: .92rem;
+      color: var(--pale)
+    }
+
+    .replybox .st.ok {
+      color: #8fd19e
+    }
+
+    .replybox .st.err {
+      color: #e58a82
+    }
+
+    .mprev {
+      display: block;
+      width: 100%;
+      height: 440px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #05070d;
+      margin-top: 10px
+    }
+
+    .mprev[hidden] {
+      display: none
+    }
+
+    .sent {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-left: 3px solid var(--geo);
+      background: rgba(230, 197, 106, .06);
+      border-radius: 0 8px 8px 0
+    }
+
+    .sent small {
+      color: var(--pale)
+    }
+
+    .sent p {
+      margin: 4px 0 0 !important
+    }
+
     .badge {
       display: inline-block;
       min-width: 1.5em;
@@ -1930,7 +1988,7 @@
             <div class="pbox">
               <label for="sService">Service ID</label><input id="sService" placeholder="service_xxxxxxx"
                 autocomplete="off">
-              <label for="sTemplate">Template ID</label><input id="sTemplate" placeholder="template_xxxxxxx"
+              <label for="sTemplate">Template ID (notification : un visiteur t'écrit)</label><input id="sTemplate" placeholder="template_xxxxxxx"
                 autocomplete="off">
               <label for="sKey">Public Key</label><input id="sKey" autocomplete="off">
             </div>
@@ -1942,6 +2000,41 @@
                 <code>sroff2371222@gmail.com</code> (pas de variable : sinon n'importe qui pourrait choisir le
                 destinataire). Colle ensuite les trois identifiants ci-dessus.
               </p>
+            </details>
+
+            <div class="phead" style="margin-top:26px">
+              <h2>Réponses aux visiteurs</h2><button type="button" class="pb" id="testReply">Envoyer une réponse test</button>
+            </div>
+            <p class="hint">Quand tu réponds à un message depuis la section Messages, le visiteur reçoit un email mis
+              en forme avec le modèle ci-dessous. Le test t'est envoyé à toi.</p>
+            <div class="pbox">
+              <label for="sReplyTpl">Template ID (réponses)</label><input id="sReplyTpl" placeholder="template_xxxxxxx"
+                autocomplete="off">
+              <label for="sReplySubject">Objet de l'email</label><input id="sReplySubject" maxlength="150">
+              <label for="sReplySig">Signature</label><textarea id="sReplySig" maxlength="300"
+                style="min-height:60px"></textarea>
+              <label for="sReplyHtml">Modèle HTML</label><textarea id="sReplyHtml" spellcheck="false"
+                style="min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+              <p class="hint">Variables : <code>{{name}}</code> <code>{{reply}}</code> <code>{{signature}}</code>
+                <code>{{original}}</code> <code>{{date}}</code> <code>{{site_url}}</code> <code>{{site_host}}</code>
+                (l'objet accepte <code>{{name}}</code> et <code>{{site_host}}</code>).</p>
+              <button type="button" class="pb" id="resetTpl">Remettre le modèle par défaut</button>
+            </div>
+            <div class="pbox">
+              <b>Aperçu</b>
+              <iframe id="tplPreview" class="mprev" sandbox title="Aperçu de l'email de réponse"></iframe>
+            </div>
+            <details class="pbox">
+              <summary>Comment configurer le template de réponse</summary>
+              <p class="hint">Dans EmailJS, crée un <b>deuxième template</b>. <b>Subject</b> :
+                <code>{{subject}}</code>. <b>To Email</b> : <code>{{to_email}}</code>. <b>Reply To</b> :
+                <code>{{reply_to}}</code>. <b>From Name</b> : ce que tu veux (ex : Sroff). Passe le contenu en
+                mode code (HTML) et mets-y uniquement <code>{{{html}}}</code> (trois accolades, sinon le HTML
+                s'affiche en texte). Colle son ID ci-dessus, enregistre, puis clique sur « Envoyer une réponse
+                test ».</p>
+              <p class="hint">Attention : comme le destinataire est une variable, quelqu'un qui récupère ta Public
+                Key pourrait s'en servir pour envoyer des mails. Dans les réglages de sécurité d'EmailJS, limite les
+                domaines autorisés à ton site.</p>
             </details>
           </section>
         </div>
@@ -1963,7 +2056,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, setDoc, increment, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, setDoc, increment, writeBatch, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCKplzmgk3X1bzpklYRTlz4M05F6g3Ve2I",
@@ -1982,6 +2075,7 @@
     const db = getFirestore(app);
     const $ = id => document.getElementById(id);
 
+    const replyOpen = new Set(), replyDraft = {};
     let isAdmin = false, editingId = null, projects = [], messages = [], unsubMsgs = null, activeTag = "";
     const clone = o => JSON.parse(JSON.stringify(o));
     const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
@@ -2167,7 +2261,7 @@
       charms: () => saveCharms(),
       links: () => saveLinks(),
       texts: () => saveSite(["heroSub", "about", "quote", "invTitle", "invIntro", "contactTitle", "contactIntro"], "Textes enregistrés."),
-      mail: () => saveSite(["emailjsService", "emailjsTemplate", "emailjsKey"], "Réglages email enregistrés.")
+      mail: () => saveSite(["emailjsService", "emailjsTemplate", "emailjsKey", "emailjsReplyTemplate", "replySubject", "replySignature", "replyHtml"], "Réglages email enregistrés.")
     };
 
     /* ---------- Projets : tri, filtre, rendu ---------- */
@@ -2315,6 +2409,44 @@
     };
 
     /* ---------- Textes du site + EmailJS (modifiables dans le panel) ---------- */
+    /* ---------- Modèle d'email de réponse (modifiable dans le panel) ---------- */
+    const DEFAULT_REPLY_SUBJECT = "Re: ton message sur le site de Sroff";
+    const DEFAULT_REPLY_SIG = "— Sroff, Roi Pâle de Hallownest";
+    const DEFAULT_REPLY_HTML = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body style="margin:0;padding:0;background:#05070d;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#05070d;padding:32px 12px;">
+<tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#0b1220;border:1px solid #26324a;border-radius:14px;">
+  <tr><td style="padding:30px 32px 6px;text-align:center;font-family:Georgia,'Times New Roman',serif;">
+    <div style="font-size:12px;letter-spacing:4px;color:#8a97b3;text-transform:uppercase;">Hallownest</div>
+    <div style="font-size:28px;letter-spacing:4px;color:#e6c56a;margin-top:8px;">SROFF</div>
+    <div style="width:60px;height:2px;background:#e6c56a;margin:18px auto 0;"></div>
+  </td></tr>
+  <tr><td style="padding:24px 32px 6px;font-family:Georgia,'Times New Roman',serif;color:#e8e4d6;font-size:17px;line-height:1.65;">
+    <p style="margin:0 0 16px;">Salut {{name}},</p>
+    <div style="margin:0 0 22px;">{{reply}}</div>
+    <p style="margin:0;color:#e6c56a;">{{signature}}</p>
+  </td></tr>
+  <tr><td style="padding:22px 32px 6px;">
+    <div style="border-left:3px solid #e6c56a;background:#0f1830;padding:12px 16px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.55;color:#9fb0cc;">
+      <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6f7e9d;margin-bottom:6px;">Ton message du {{date}}</div>
+      {{original}}
+    </div>
+  </td></tr>
+  <tr><td style="padding:24px 32px 30px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:#6f7e9d;">
+    <a href="{{site_url}}" style="color:#e6c56a;text-decoration:none;">{{site_host}}</a>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+
     const SITE_DEFAULT = {
       heroSub: "Vibecoder. Je forge des projets dans les profondeurs de Hallownest.",
       about: "Né dans le vide, sorti d'un prompt. Je vibecode : je décris, l'IA forge, j'ajuste jusqu'à ce que ça ressemble à ce que j'avais en tête. Des sites, des outils, des bots, et tout ce qui me passe par la carapace.",
@@ -2323,11 +2455,14 @@
       invIntro: "Les objets que je transporte. Chacun mène quelque part.",
       contactTitle: "Envoyer un message au Roi Pâle",
       contactIntro: "Une question, une idée, une commande ? Écris-moi, je réponds dès que je remonte à la surface.",
-      emailjsService: "", emailjsTemplate: "", emailjsKey: ""
+      emailjsService: "", emailjsTemplate: "", emailjsKey: "",
+      emailjsReplyTemplate: "", replySubject: DEFAULT_REPLY_SUBJECT, replySignature: DEFAULT_REPLY_SIG, replyHtml: DEFAULT_REPLY_HTML
     };
-    const siteFields = { heroSub: "sHeroSub", about: "sAbout", quote: "sQuote", invTitle: "sInvTitle", invIntro: "sInvIntro", contactTitle: "sContactTitle", contactIntro: "sContactIntro", emailjsService: "sService", emailjsTemplate: "sTemplate", emailjsKey: "sKey" };
+    const siteFields = { heroSub: "sHeroSub", about: "sAbout", quote: "sQuote", invTitle: "sInvTitle", invIntro: "sInvIntro", contactTitle: "sContactTitle", contactIntro: "sContactIntro", emailjsService: "sService", emailjsTemplate: "sTemplate", emailjsKey: "sKey", emailjsReplyTemplate: "sReplyTpl", replySubject: "sReplySubject", replySignature: "sReplySig", replyHtml: "sReplyHtml" };
     let site = { ...SITE_DEFAULT };
     const mailReady = (c = site) => !!(c.emailjsService && c.emailjsTemplate && c.emailjsKey);
+    const replyCfg = (c = site) => ({ ...c, emailjsTemplate: c.emailjsReplyTemplate });
+    const replyReady = (c = site) => mailReady(replyCfg(c));
     function applySite() {
       $("heroSub").textContent = site.heroSub;
       $("aboutText").textContent = site.about;
@@ -2338,10 +2473,12 @@
       $("contactIntro").textContent = site.contactIntro; $("contactIntro").hidden = !site.contactIntro;
     }
     const TEXT_KEYS = ["heroSub", "about", "quote", "invTitle", "invIntro", "contactTitle", "contactIntro"];
-    const MAIL_KEYS = ["emailjsService", "emailjsTemplate", "emailjsKey"];
+    const MAIL_KEYS = ["emailjsService", "emailjsTemplate", "emailjsKey", "emailjsReplyTemplate", "replySubject", "replySignature", "replyHtml"];
     function fillSiteForm() {
       for (const k in siteFields) if (!dirty[MAIL_KEYS.includes(k) ? "mail" : "texts"]) $(siteFields[k]).value = site[k] || "";
-      $("mailStatus").textContent = mailReady() ? "EmailJS est configuré : chaque message t'arrive aussi par email." : "EmailJS n'est pas configuré : les messages arrivent seulement dans la section Messages.";
+      $("mailStatus").textContent = (mailReady() ? "EmailJS est configuré : chaque message t'arrive aussi par email." : "EmailJS n'est pas configuré : les messages arrivent seulement dans la section Messages.")
+        + (replyReady() ? " Les réponses partent par email depuis la section Messages." : " Les réponses par email ne sont pas encore configurées (Template ID des réponses manquant).");
+      renderTplPreview();
     }
     onSnapshot(doc(db, "config", "site"), d => {
       site = { ...SITE_DEFAULT, ...(d.exists() ? d.data() : {}) };
@@ -2373,6 +2510,46 @@
       try {
         await sendMail({ from_name: "Test du panel", from_email: ADMIN_EMAIL, reply_to: ADMIN_EMAIL, message: "Ceci est un email de test envoyé depuis ton panel.", site: location.host }, cfg);
         say("Email de test envoyé : regarde ta boîte sroff2371222@gmail.com.", "ok");
+      } catch (e) { console.error(e); say("Échec : " + e.message, "err"); }
+    };
+
+
+    /* ---------- Réponses par email (modèle configurable) ---------- */
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const nl = s => esc(s).replace(/\r?\n/g, "<br>");
+    const fill = (tpl, vars) => String(tpl).replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => k in vars ? vars[k] : m);   // un seul passage : une variable ne peut pas en injecter une autre
+    function buildReply(x, text, c = site) {
+      const html = fill(c.replyHtml || DEFAULT_REPLY_HTML, {
+        name: esc(x.name || "toi"), reply: nl(text), signature: nl(c.replySignature == null ? DEFAULT_REPLY_SIG : c.replySignature),
+        original: nl(x.message), date: esc(fmtDate(x.createdAt)), site_url: esc(location.href.split("#")[0]), site_host: esc(location.host || "")
+      });
+      const subject = fill(c.replySubject || DEFAULT_REPLY_SUBJECT, { name: x.name || "", site_host: location.host || "" });
+      return { html, subject };
+    }
+    async function sendReplyMail(x, text, c = site) {
+      const { html, subject } = buildReply(x, text, c);
+      return sendMail({ to_email: x.email, to_name: x.name || "", subject, html, reply_to: ADMIN_EMAIL, message: text, from_name: "Sroff" }, replyCfg(c));
+    }
+    const SAMPLE_MSG = { name: "Alex", email: ADMIN_EMAIL, message: "Salut ! Super site, tu prends des commandes de bots Discord ?", createdAt: { toDate: () => new Date() } };
+    const SAMPLE_REPLY = "Merci pour ton message, ça fait plaisir !\n\nOui, je prends des commandes. Dis-moi ce que tu as en tête et on voit ça ensemble.";
+    const formReplyCfg = () => ({
+      emailjsService: $("sService").value.trim(), emailjsKey: $("sKey").value.trim(), emailjsReplyTemplate: $("sReplyTpl").value.trim(),
+      replySubject: $("sReplySubject").value.trim(), replySignature: $("sReplySig").value, replyHtml: $("sReplyHtml").value
+    });
+    function renderTplPreview() { $("tplPreview").srcdoc = buildReply(SAMPLE_MSG, SAMPLE_REPLY, formReplyCfg()).html; }
+    ["sReplySubject", "sReplySig", "sReplyHtml"].forEach(id => $(id).addEventListener("input", renderTplPreview));
+    $("resetTpl").onclick = () => {
+      if (!confirm("Remettre l'objet, la signature et le modèle HTML par défaut ?")) return;
+      $("sReplySubject").value = DEFAULT_REPLY_SUBJECT; $("sReplySig").value = DEFAULT_REPLY_SIG; $("sReplyHtml").value = DEFAULT_REPLY_HTML;
+      touch("mail"); renderTplPreview();
+    };
+    $("testReply").onclick = async () => {
+      const cfg = formReplyCfg();
+      if (!replyReady(cfg)) { say("Remplis d'abord Service ID, Public Key et le Template ID des réponses.", "err"); return; }
+      say("Envoi du test…");
+      try {
+        await sendReplyMail(SAMPLE_MSG, SAMPLE_REPLY, cfg);
+        say("Réponse test envoyée : regarde ta boîte " + ADMIN_EMAIL + ".", "ok");
       } catch (e) { console.error(e); say("Échec : " + e.message, "err"); }
     };
 
@@ -2652,18 +2829,64 @@
       for (const x of messages.filter(m => !unreadOnly || !m.read)) {
         const row = el("article", "pbox mrow" + (x.read ? "" : " unread"));
         const head = el("div", "mh");
-        head.append(el("b", null, x.name || "?"), el("span", null, x.email || ""), el("time", null, fmtDate(x.createdAt)));
+        head.append(el("b", null, x.name || "?"), el("span", null, x.email || ""));
+        if ((x.replies || []).length) head.append(el("span", null, "✓ Répondu"));
+        head.append(el("time", null, fmtDate(x.createdAt)));
         const body = el("p", null, x.message || "");
         const bar = el("div", "acts");
-        const rep = el("a", "pb main", "Répondre");
-        rep.href = "mailto:" + encodeURIComponent(x.email || "").replace(/%40/g, "@") + "?subject=" + encodeURIComponent("Re: ton message sur le site de Sroff");
+        const rep = el("button", "pb main", replyOpen.has(x.id) ? "Fermer la réponse" : "Répondre"); rep.type = "button";
+        rep.onclick = () => { replyOpen.has(x.id) ? replyOpen.delete(x.id) : replyOpen.add(x.id); renderMessages(); };
         const rd = el("button", "pb", x.read ? "Marquer non lu" : "Marquer lu"); rd.type = "button";
         rd.onclick = () => updateDoc(doc(db, "messages", x.id), { read: !x.read }).catch(e => console.error(e));
         const del = el("button", "pb del", "Supprimer"); del.type = "button";
         del.onclick = () => { if (confirm("Supprimer le message de " + (x.name || "?") + " ?")) deleteDoc(doc(db, "messages", x.id)).catch(e => console.error(e)); };
         bar.append(rep, rd, del);
-        row.append(head, body, bar); box.append(row);
+        row.append(head, body);
+        for (const r of x.replies || []) {
+          const s = el("div", "sent");
+          s.append(el("small", null, "Ta réponse" + (r.at ? " · " + new Date(r.at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "")), el("p", null, r.text || ""));
+          row.append(s);
+        }
+        row.append(bar);
+        if (replyOpen.has(x.id)) row.append(replyBox(x));
+        box.append(row);
       }
+    }
+    function replyBox(x) {
+      const wrap = el("div", "replybox");
+      const ta = el("textarea"); ta.maxLength = 3000; ta.value = replyDraft[x.id] || "";
+      ta.placeholder = "Ta réponse à " + (x.name || "?") + " (elle part par email, mise en forme avec ton modèle)";
+      ta.setAttribute("aria-label", "Ta réponse");
+      const st = el("p", "st");
+      const setSt = (t, c) => { st.textContent = t || ""; st.className = "st " + (c || ""); };
+      const frame = el("iframe", "mprev"); frame.setAttribute("sandbox", ""); frame.title = "Aperçu de l'email"; frame.hidden = true;
+      const showPrev = () => { if (!frame.hidden) frame.srcdoc = buildReply(x, ta.value || "…").html; };
+      ta.oninput = () => { replyDraft[x.id] = ta.value; showPrev(); };
+      const acts = el("div", "acts");
+      const send = el("button", "pb main", "Envoyer par email"); send.type = "button";
+      const prev = el("button", "pb", "Aperçu"); prev.type = "button";
+      prev.onclick = () => { frame.hidden = !frame.hidden; prev.textContent = frame.hidden ? "Aperçu" : "Masquer l'aperçu"; showPrev(); };
+      acts.append(send, prev);
+      if (!replyReady()) {
+        send.disabled = true;
+        setSt("Les réponses par email ne sont pas configurées (panel, section Email).", "err");
+        const mt = el("a", "pb", "Écrire depuis ma messagerie");
+        mt.href = "mailto:" + encodeURIComponent(x.email || "").replace(/%40/g, "@") + "?subject=" + encodeURIComponent(buildReply(x, "").subject);
+        acts.append(mt);
+      }
+      send.onclick = async () => {
+        const text = ta.value.trim();
+        if (!text) return setSt("Écris d'abord ta réponse.", "err");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email || "")) return setSt("L'adresse de ce visiteur n'est pas valide.", "err");
+        send.disabled = true; setSt("Envoi en cours…");
+        try { await sendReplyMail(x, text); }
+        catch (e) { console.error(e); send.disabled = false; return setSt("Échec de l'envoi : " + e.message, "err"); }
+        delete replyDraft[x.id]; replyOpen.delete(x.id);
+        try { await updateDoc(doc(db, "messages", x.id), { read: true, replies: arrayUnion({ text, at: Date.now() }) }); }
+        catch (e) { console.error(e); alert("Email envoyé, mais l'historique n'a pas pu être enregistré (" + (e.code || e.message) + ")."); renderMessages(); }
+      };
+      wrap.append(ta, acts, st, frame);
+      return wrap;
     }
 
     $("onlyUnread").onclick = () => {
